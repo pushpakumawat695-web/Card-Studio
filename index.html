@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Card Studio</title>
+<!-- Google Fonts: Latin script fonts + Devanagari (Hindi) fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&family=Caveat:wght@400;700&family=Cinzel:wght@400;700&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Hind:wght@400;700&family=Kalam:wght@400;700&family=Lobster&family=Mukta:wght@400;700&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:wght@400;700&family=Tiro+Devanagari+Hindi:ital@0;1&family=Yatra+One&display=swap" rel="stylesheet">
+<style>
+/* ============ 1. BASE & THEME ============ */
+:root{--ink:#2b1a3f;--paper:#fff7ee;--pink:#e8337a;--sun:#ffa62b;--line:#ecdff2;--sheet:0px;
+  --mh:max(220px,calc(100dvh - 150px - var(--sheet)))} /* --mh = max card height */
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font:15px/1.4 'Baloo 2','Hind',system-ui,sans-serif;color:var(--ink);background:var(--paper);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--pink);outline-offset:2px}
+
+/* ============ 2. HEADER ============ */
+.top{height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{font-size:20px;font-weight:800}.sp{flex:1}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:99px;overflow:hidden}
+.seg button{border:0;background:none;padding:3px 12px;font-weight:700}.seg .on{background:var(--ink);color:#fff}
+.go{border:0;border-radius:99px;padding:8px 16px;font-weight:800;color:#fff;text-decoration:none;display:inline-block;
+  background:linear-gradient(120deg,var(--pink),var(--sun));box-shadow:0 4px 14px #e8337a55;transition:transform .15s}
+.go:active{transform:scale(.95)}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;font-weight:700;text-decoration:none;display:inline-block;transition:.15s}
+.chip:hover{border-color:var(--pink)}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.chip:disabled{opacity:.35;pointer-events:none}
+
+/* ============ 3. EDITOR LAYOUT (panel left, preview centre) ============ */
+#editor{display:grid;grid-template-columns:400px 1fr;height:calc(100dvh - 56px)}
+.panel{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.grab{display:none}
+.tabs{display:flex;gap:4px;padding:8px;overflow-x:auto;border-bottom:1px solid var(--line);flex:none}
+.tabs button{border:0;background:none;padding:5px 12px;border-radius:99px;white-space:nowrap;font-weight:700;color:#7a6a8a}
+.tabs .on{background:#fde7f0;color:var(--pink)}
+.pgs{overflow:auto;padding:14px;flex:1}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px 12px var(--sheet);min-width:0;min-height:0;
+  background:radial-gradient(circle at 25% 15%,#ffd9e8,transparent 50%),radial-gradient(circle at 85% 95%,#cdeee9,transparent 50%),var(--paper)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+
+/* Mobile: panel becomes a collapsible bottom sheet */
+@media(max-width:819px){
+  :root{--sheet:46dvh}body.shut{--sheet:70px}
+  #editor{display:block}
+  .panel{position:fixed;left:0;right:0;bottom:0;height:46dvh;border-radius:20px 20px 0 0;border:0;box-shadow:0 -8px 30px #2b1a3f30;transition:transform .3s;z-index:5}
+  body.shut .panel{transform:translateY(calc(100% - 70px))}
+  .grab{display:block;border:0;background:none;padding:8px 0 0;height:22px}
+  .grab::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#d9c9e6;margin:0 auto}
+  .stage{height:calc(100dvh - 56px)}
+  .logo span{display:none}
+}
+
+/* ============ 4. PANEL CONTROLS ============ */
+.lbl{font-weight:800;margin:16px 0 6px}.lbl:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.tile{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:8px 4px;display:grid;justify-items:center;font-weight:700;font-size:13px;transition:.15s}
+.tile b{font-size:24px;font-weight:400}.tile.on{border-color:var(--pink);background:#fff0f6}.tile:hover{transform:translateY(-2px)}
+.f{display:grid;grid-template-columns:105px 1fr;align-items:center;gap:8px;margin:8px 0}
+.f input[type=range]{width:100%;accent-color:var(--pink)}
+.f input[type=checkbox]{justify-self:start;width:20px;height:20px;accent-color:var(--pink)}
+.f input[type=color]{width:46px;height:32px;padding:0;border:1.5px solid var(--line);border-radius:8px;background:none}
+select,textarea,input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff}
+textarea{resize:vertical;min-height:64px}
+.emo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.emo button{font-size:26px;border:0;background:#faf4ff;border-radius:10px;padding:4px;transition:transform .12s}.emo button:active{transform:scale(.85)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.hint{color:#7a6a8a;font-size:13px}
+.danger{color:#c62828;border-color:#f3c5c5}
+
+/* ============ 5. CARD (shared by editor + viewer) ============ */
+/* --u = 1/400 of the card width; every size is "number x --u", so the card scales perfectly. */
+.shell{--ar:.8;width:min(90vw,calc(var(--mh)*var(--ar)));aspect-ratio:var(--ar);position:relative;flex:none}
+.card{position:absolute;inset:0;overflow:hidden}
+.bgl{position:absolute;inset:0}.items{position:absolute;inset:0}
+.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.item{position:absolute;transform:translate(-50%,-50%);white-space:pre-wrap;line-height:1.15;width:max-content;max-width:92%;padding:2px 4px;border-radius:6px}
+.item.ed{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.item.ed:hover{outline:1.5px dashed #e8337a99}.item.sel{outline:2px solid var(--pink)}.item.drag{cursor:grabbing}
+.item.fi{animation:fi .9s both}@keyframes fi{from{opacity:0;translate:0 14px}}
+
+/* ============ 6. VIEWER, MODAL, TOAST ============ */
+#viewer{position:fixed;inset:0;overflow:auto;overflow-x:hidden;color:#fff;background:radial-gradient(circle at 50% 0,#4a2a78,#1b1030 70%)}
+body:not(.view) #viewer{display:none}body.view #editor,body.view .top{display:none}
+.vwrap{position:relative;z-index:2;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:56px 16px 28px;text-align:center;--mh:max(260px,calc(100dvh - 260px))}
+/* --- Recipient experience: envelope -> card front -> open book with message --- */
+.vfx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.vwrap .chip{background:#ffffff1f;color:#fff;border-color:#ffffff55}
+.stg{display:grid;place-items:center}.stg>*{grid-area:1/1}
+/* envelope */
+.envbox{display:flex;flex-direction:column;align-items:center;gap:22px;transition:transform .7s .35s,opacity .6s .35s}
+.envbox h2{margin:0;font-size:clamp(22px,6vw,30px);max-width:90vw;overflow-wrap:anywhere}
+.envbox p{margin:0;opacity:.85;animation:blink 1.6s ease-in-out infinite}@keyframes blink{50%{opacity:.35}}
+.opening .envbox,.front .envbox{pointer-events:none}
+.front .envbox{opacity:0;transform:translateY(90px) rotate(5deg)}
+.env{position:relative;width:min(80vw,340px);aspect-ratio:3/2;cursor:pointer;animation:bob 2.4s ease-in-out infinite;perspective:700px;filter:drop-shadow(0 14px 24px #0008)}
+@keyframes bob{50%{translate:0 -10px;rotate:-1.5deg}}
+.env i{position:absolute;left:0;right:0;top:0;bottom:0;display:block;border-radius:10px}
+.env .eb{background:#e9c48c}
+.env .ep{background:#f6dcae;clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);z-index:2}
+.env .ef{bottom:auto;height:62%;background:linear-gradient(#efc98a,#e4b676);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .7s;z-index:3;border-radius:10px 10px 0 0}
+.opening .ef{transform:rotateX(180deg);z-index:1}
+.seal{position:absolute;left:50%;top:58%;translate:-50% -50%;width:24%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(20px,7vw,30px);z-index:4;
+  background:radial-gradient(circle at 35% 30%,#ff7a97,#c2185b);box-shadow:0 3px 8px #0006;animation:beat 1.2s infinite;transition:opacity .3s}
+@keyframes beat{50%{scale:1.14}}.opening .seal{opacity:0;animation:none}
+/* book: cover swings open on its left edge, revealing the inside page */
+.book{position:relative;perspective:1800px;opacity:0;pointer-events:none;transform:translateY(70px) scale(.7);transition:transform 1s cubic-bezier(.2,.9,.3,1.25),opacity .5s}
+.front .book{opacity:1;pointer-events:auto;transform:none}
+.cover{position:relative;transform-origin:left center;transform-style:preserve-3d;transition:transform 1.3s cubic-bezier(.5,0,.2,1),visibility 0s;cursor:pointer}
+.open .cover{transform:rotateY(-180deg)}
+.open:not(.wide) .cover{visibility:hidden;transition:transform 1.3s cubic-bezier(.5,0,.2,1),visibility 0s 1.3s}   /* small screens: cover swings away */
+.wide.open .book{transform:translateX(50%)}                                                                          /* big screens: open pair is centred */
+.face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{position:absolute;inset:0;transform:rotateY(180deg);background:linear-gradient(145deg,#fff1de,#f4d9b2);display:grid;place-items:center;font-size:calc(var(--u)*90)}
+.pw{position:absolute;inset:0;visibility:hidden;transition:visibility 0s 1.3s;filter:drop-shadow(0 12px 22px #0007)}
+.open .pw{visibility:visible;transition:none}
+.pg2{position:absolute;inset:0;background:linear-gradient(145deg,#fffdf8,#fff1de);color:#2b1a3f;display:flex;flex-direction:column;text-align:center;font-family:'Caveat','Kalam',cursive}
+.pm{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.2}
+.ps{align-self:flex-end;opacity:0;transition:opacity .8s;font-size:calc(var(--u)*30)}
+/* buttons under the card change with the stage */
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.acts p{margin:0;flex-basis:100%;animation:blink 1.6s ease-in-out infinite}
+.vwrap:not(.front) .acts{display:none}.vwrap.open .a-front{display:none}
+.vwrap:not(.open) .a-open,.vwrap:not(.open) .mk{display:none}
+.vl{position:fixed;top:12px;right:12px;z-index:2;background:#ffffff22;border-color:#ffffff44}.vl button{color:#fff}.vl .on{background:#fff;color:var(--ink)}
+.modal{position:fixed;inset:0;background:#2b1a3f99;display:grid;place-items:center;z-index:20;padding:16px}
+.box{background:#fff;border-radius:20px;padding:20px;width:min(100%,440px)}.box h3{margin:0 0 10px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 18px;border-radius:99px;z-index:30;transition:opacity .3s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Hidden SVG clip paths (heart + scalloped edge). The scallop path is generated in JS. -->
+<svg width="0" height="0" style="position:absolute"><defs>
+  <clipPath id="cp-heart" clipPathUnits="objectBoundingBox"><path d="M.5 .97C.2 .75 0 .55 0 .3C0 .12 .13 0 .28 0C.4 0 .47 .06 .5 .14C.53 .06 .6 0 .72 0C.87 0 1 .12 1 .3C1 .55 .8 .75 .5 .97Z"/></clipPath>
+  <clipPath id="cp-scallop" clipPathUnits="objectBoundingBox"><path id="scPath" d=""/></clipPath>
+</defs></svg>
+
+<!-- ============ EDITOR ============ -->
+<header class="top">
+  <b class="logo">💌 <span data-i18n="app"></span></b><span class="sp"></span>
+  <div class="seg"><button data-lang="en">EN</button><button data-lang="hi">हि</button></div>
+  <button class="go" data-act="gen">🔗 <span data-i18n="gen"></span></button>
+</header>
+
+<main id="editor">
+  <aside class="panel" id="panel">
+    <button class="grab" data-act="sheet" aria-label="Toggle tools"></button>
+    <nav class="tabs">
+      <button data-tab="tpl" data-i18n="tpl"></button><button data-tab="card" data-i18n="card"></button>
+      <button data-tab="text" data-i18n="text"></button><button data-tab="st" data-i18n="st"></button>
+      <button data-tab="fx" data-i18n="fx"></button><button data-tab="msg" data-i18n="msg"></button>
+    </nav>
+    <div class="pgs">
+      <!-- Templates -->
+      <div data-pg="tpl"><div class="grid" id="tplGrid"></div></div>
+
+      <!-- Card: shape, background, border, shadow, opacity -->
+      <div data-pg="card" hidden>
+        <div class="lbl" data-i18n="shape"></div><div class="grid" id="shapeGrid"></div>
+        <div class="lbl" data-i18n="bg"></div>
+        <label class="f"><span data-i18n="bg"></span><select data-k="bg.type">
+          <option value="solid" data-i18n="solid"></option><option value="grad" data-i18n="grad"></option><option value="pat" data-i18n="pat"></option></select></label>
+        <label class="f"><span data-i18n="c1"></span><input type="color" data-k="bg.c1"></label>
+        <label class="f" data-sh="bg.type:grad,pat"><span data-i18n="c2"></span><input type="color" data-k="bg.c2"></label>
+        <label class="f" data-sh="bg.type:grad"><span data-i18n="ang"></span><input type="range" min="0" max="360" data-k="bg.ang"></label>
+        <label class="f" data-sh="bg.type:pat"><span data-i18n="pat"></span><select data-k="bg.pat">
+          <option value="dots" data-i18n="dots"></option><option value="stripes" data-i18n="stripes"></option><option value="confetti" data-i18n="confetti"></option></select></label>
+        <div class="lbl" data-i18n="border"></div>
+        <label class="f"><span data-i18n="border"></span><select data-k="border.style">
+          <option value="none" data-i18n="none"></option><option value="solid" data-i18n="solid"></option><option value="dashed" data-i18n="dashed"></option><option value="double" data-i18n="double"></option></select></label>
+        <label class="f"><span data-i18n="width"></span><input type="range" min="0" max="20" data-k="border.w"></label>
+        <label class="f"><span data-i18n="color"></span><input type="color" data-k="border.color"></label>
+        <label class="f"><span data-i18n="radius"></span><input type="range" min="0" max="80" data-k="border.r"></label>
+        <div class="lbl" data-i18n="shadow"></div>
+        <label class="f"><span data-i18n="shadow"></span><input type="range" min="0" max="100" data-k="shadow"></label>
+        <label class="f"><span data-i18n="opacity"></span><input type="range" min="10" max="100" data-k="opacity"></label>
+      </div>
+
+      <!-- Text boxes -->
+      <div data-pg="text" hidden>
+        <button class="chip" data-act="addText">＋ <span data-i18n="addText"></span></button>
+        <p class="hint" data-only="!t" data-i18n="hintT"></p>
+        <div data-only="t" hidden>
+          <div class="lbl" data-i18n="content"></div><textarea data-k="@t"></textarea>
+          <label class="f"><span data-i18n="font"></span><select data-k="@font" id="fontSel"></select></label>
+          <label class="f"><span data-i18n="size"></span><input type="range" min="10" max="110" data-k="@size"></label>
+          <label class="f"><span data-i18n="ls"></span><input type="range" min="-2" max="20" data-k="@ls"></label>
+          <label class="f"><span data-i18n="color"></span><input type="color" data-k="@color"></label>
+          <div class="row">
+            <button class="chip" data-act="tg" data-p="@b"><b>B</b></button>
+            <button class="chip" data-act="tg" data-p="@i"><i>I</i></button>
+            <button class="chip" data-act="tg" data-p="@u"><u>U</u></button>
+            <button class="chip" data-act="set" data-p="@align" data-v="left">⇤</button>
+            <button class="chip" data-act="set" data-p="@align" data-v="center">↔</button>
+            <button class="chip" data-act="set" data-p="@align" data-v="right">⇥</button>
+          </div>
+          <button class="chip danger" data-act="del">🗑 <span data-i18n="del"></span></button>
+        </div>
+      </div>
+
+      <!-- Stickers -->
+      <div data-pg="st" hidden>
+        <div class="emo" id="emoGrid"></div>
+        <p class="hint" data-only="!s" data-i18n="hintS"></p>
+        <div data-only="s" hidden>
+          <label class="f"><span data-i18n="size"></span><input type="range" min="16" max="180" data-k="@size"></label>
+          <label class="f"><span data-i18n="rot"></span><input type="range" min="-180" max="180" data-k="@rot"></label>
+          <button class="chip danger" data-act="del">🗑 <span data-i18n="del"></span></button>
+        </div>
+      </div>
+
+      <!-- Effects -->
+      <div data-pg="fx" hidden>
+        <label class="f"><span data-i18n="confetti"></span><input type="checkbox" data-k="anim.confetti"></label>
+        <label class="f"><span data-i18n="hearts"></span><input type="checkbox" data-k="anim.hearts"></label>
+        <label class="f"><span data-i18n="sparkle"></span><input type="checkbox" data-k="anim.sparkle"></label>
+        <label class="f"><span data-i18n="fade"></span><input type="checkbox" data-k="anim.fade"></label>
+        <button class="chip" data-act="replay">▶ <span data-i18n="replay"></span></button>
+      </div>
+
+      <!-- Sender + message (shown in the viewer) -->
+      <div data-pg="msg" hidden>
+        <div class="lbl" data-i18n="from"></div><input type="text" maxlength="60" data-k="from" data-ph="from">
+        <div class="lbl" data-i18n="note"></div><textarea maxlength="500" data-k="msg" data-ph="note"></textarea>
+      </div>
+    </div>
+  </aside>
+
+  <section class="stage" id="stage">
+    <div class="tools">
+      <button class="chip" data-act="undo" id="bUndo">↶ <span data-i18n="undo"></span></button>
+      <button class="chip" data-act="redo" id="bRedo">↷ <span data-i18n="redo"></span></button>
+      <button class="chip" data-act="reset">⟲ <span data-i18n="reset"></span></button>
+    </div>
+  </section>
+</main>
+
+<!-- ============ VIEWER (view-only page, filled by JS) ============ -->
+<div id="viewer"></div>
+
+<!-- ============ SHARE MODAL ============ -->
+<div class="modal" id="modal" hidden><div class="box">
+  <h3 data-i18n="linkT"></h3>
+  <input type="text" id="lnk" readonly onfocus="this.select()">
+  <div class="row"><button class="go" data-act="copy" data-i18n="copy"></button><a class="chip" id="open" target="_blank" rel="noopener" data-i18n="open"></a></div>
+  <div class="row"><a class="chip" id="wa" target="_blank" rel="noopener">WhatsApp</a><a class="chip" id="fb" target="_blank" rel="noopener">Facebook</a><a class="chip" id="em">Email</a></div>
+  <button class="chip" data-act="close" data-i18n="close"></button>
+</div></div>
+<div id="toast" hidden></div>
+
+<script>
+(()=>{'use strict';
+/* ============ A. HELPERS & CONSTANTS ============ */
+const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
+const uid=()=>Math.random().toString(36).slice(2,8);
+const get=(o,p)=>p.split('.').reduce((a,k)=>a&&a[k],o);
+const set=(o,p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v};
+const u=n=>`calc(var(--u)*${n})`;                         // n card-units -> px
+const FONTS=['Playfair Display','Pacifico','Dancing Script','Great Vibes','Lobster','Caveat','Poppins','Cinzel','Baloo 2','Hind','Kalam','Yatra One','Tiro Devanagari Hindi','Mukta'];
+const SHAPES={rect:'▭',square:'◻',heart:'♥',circle:'●',rounded:'▢',scallop:'❀'};
+const AR={rect:.8,square:1,heart:1,circle:1,rounded:.8,scallop:.8};   // aspect ratios
+const EMOJIS=['🎂','🎈','🎉','🎁','💖','❤️','💍','💐','🌹','🪔','🎆','✨','🌙','⭐','🕌','🎄','🎅','❄️','🙏','🌸','😊','🥳','🦋','☀️'];
+
+/* ============ B. TRANSLATIONS (key|English|Hindi) ============ */
+const D={};`app|Card Studio|कार्ड स्टूडियो
+gen|Generate Link|लिंक बनाएँ
+undo|Undo|पूर्ववत
+redo|Redo|फिर से
+reset|Reset|रीसेट
+replay|Replay|फिर चलाएँ
+tpl|Templates|टेम्पलेट
+card|Card|कार्ड
+text|Text|टेक्स्ट
+st|Stickers|स्टिकर
+fx|Effects|इफ़ेक्ट
+msg|Message|संदेश
+o_birthday|Birthday|जन्मदिन
+o_anniversary|Anniversary|सालगिरह
+o_diwali|Diwali|दिवाली
+o_eid|Eid|ईद
+o_christmas|Christmas|क्रिसमस
+o_wedding|Wedding|शादी
+o_thanks|Thank You|धन्यवाद
+o_blank|Blank|खाली
+shape|Card shape|कार्ड का आकार
+s_rect|Rectangle|आयत
+s_square|Square|वर्ग
+s_heart|Heart|दिल
+s_circle|Circle|गोल
+s_rounded|Rounded|गोल कोने
+s_scallop|Scalloped|कंगूरेदार
+bg|Background|बैकग्राउंड
+solid|Solid|एक रंग
+grad|Gradient|ग्रेडिएंट
+pat|Pattern|पैटर्न
+c1|Color 1|रंग 1
+c2|Color 2|रंग 2
+ang|Angle|कोण
+dots|Dots|बिंदु
+stripes|Stripes|धारियाँ
+confetti|Confetti|कॉन्फ़ेटी
+border|Border|बॉर्डर
+none|None|कोई नहीं
+dashed|Dashed|टूटी रेखा
+double|Double|दोहरी
+width|Thickness|मोटाई
+color|Color|रंग
+radius|Corner radius|कोनों की गोलाई
+shadow|Shadow|छाया
+opacity|Opacity|अपारदर्शिता
+addText|Add text|टेक्स्ट जोड़ें
+content|Text|लिखें
+font|Font|फ़ॉन्ट
+size|Size|आकार
+ls|Letter spacing|अक्षर दूरी
+del|Delete|हटाएँ
+hintT|Tap any text on the card to edit it, or add a new one.|कार्ड पर किसी टेक्स्ट को छूकर बदलें, या नया जोड़ें।
+hintS|Tap an emoji to add it, then drag it on the card.|इमोजी छूकर जोड़ें, फिर कार्ड पर खींचें।
+rot|Rotate|घुमाएँ
+hearts|Falling hearts|गिरते दिल
+sparkle|Sparkles|चमक
+fade|Fade-in|धीरे से उभरना
+from|Your name|आपका नाम
+note|Personal message|निजी संदेश
+linkT|Your card link|आपके कार्ड का लिंक
+copy|Copy link|लिंक कॉपी करें
+copied|Link copied!|लिंक कॉपी हो गया!
+open|Open card|कार्ड खोलें
+close|Close|बंद करें
+make|Create your own card|अपना कार्ड बनाएँ
+fromL|From|भेजने वाले:
+errT|This card link is broken|यह कार्ड लिंक सही नहीं है
+errD|The link may be cut off or changed. Ask the sender for a new link, or make your own card.|लिंक कटा या बदला हुआ हो सकता है। भेजने वाले से नया लिंक माँगें, या अपना कार्ड बनाएँ।
+newT|Your text|आपका टेक्स्ट
+mail|A card for you|आपके लिए एक कार्ड
+gotCard|You've received a card!|आपके लिए एक कार्ड आया है!
+sentCard|sent you a card!|ने आपके लिए कार्ड भेजा है!
+tapEnv|Tap the envelope to open it|खोलने के लिए लिफ़ाफ़े को छुएँ
+tapCard|Tap the card to open it|खोलने के लिए कार्ड को छुएँ
+openCard|Open the card|कार्ड खोलें
+closeCard|Close card|कार्ड बंद करें
+defMsg|Sending you lots of love and good wishes!|आपको ढेर सारा प्यार और शुभकामनाएँ!
+withLove|With love,|प्यार के साथ,`.split('\n').forEach(l=>{const[a,b,c]=l.split('|');D[a]={en:b,hi:c}});
+let lang=(navigator.language||'').startsWith('hi')?'hi':'en';
+const L=(en,hi)=>lang==='hi'?hi:en;
+function applyLang(){
+  document.documentElement.lang=lang;
+  $$('[data-i18n]').forEach(e=>e.textContent=D[e.dataset.i18n][lang]);
+  $$('[data-ph]').forEach(e=>e.placeholder=D[e.dataset.ph][lang]);
+  $$('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+}
+
+/* ============ C. CARD STATE + TEMPLATES ============ */
+let S,sel=null;                                  // S = whole card design, sel = selected item {id,k}
+const blank=()=>({tpl:'blank',shape:'rect',bg:{type:'solid',c1:'#ffffff',c2:'#ffd1e8',ang:135,pat:'dots'},
+  border:{style:'solid',w:0,color:'#2b1a3f',r:0},shadow:40,opacity:100,anim:{confetti:0,hearts:0,sparkle:0,fade:0},texts:[],stickers:[],from:'',msg:''});
+// T(): text box. English + Hindi strings; Hindi automatically uses a Devanagari font (Kalam).
+const T=(en,hi,x,y,size,color,font,o={})=>({id:uid(),t:L(en,hi),font:lang==='hi'?'Kalam':font,size,b:lang==='hi'?1:0,i:0,u:0,color,align:'center',ls:0,x,y,...o});
+const E=(e,x,y,size,rot=0)=>({id:uid(),e,x,y,size,rot});
+const TPL={
+ birthday:{e:'🎂',f:()=>({shape:'rounded',border:{style:'dashed',w:4,color:'#e8337a',r:28},bg:{type:'pat',c1:'#fff1e6',c2:'#ff8fab',pat:'confetti'},anim:{confetti:1},
+  texts:[T('Happy\nBirthday!','जन्मदिन\nमुबारक!',50,34,54,'#d6336c','Pacifico'),T('Wishing you a day full of\njoy and sweet surprises','आपका दिन खुशियों और\nमीठे सरप्राइज़ से भरा हो',50,62,20,'#5b3a63','Poppins')],
+  stickers:[E('🎂',50,83,66),E('🎈',14,13,50,-15),E('🎉',86,14,50,15)]})},
+ anniversary:{e:'💕',f:()=>({shape:'heart',bg:{type:'grad',c1:'#ff5c8a',c2:'#8e1b4a',ang:160},anim:{hearts:1},
+  texts:[T('Happy\nAnniversary','सालगिरह\nमुबारक',50,36,38,'#ffe8a3','Great Vibes'),T('Love grows\nevery day','प्यार हर दिन\nबढ़ता रहे',50,56,18,'#ffffff','Poppins')],
+  stickers:[E('💕',50,72,40)]})},
+ diwali:{e:'🪔',f:()=>({shape:'rect',border:{style:'double',w:7,color:'#ffd166',r:10},bg:{type:'grad',c1:'#1d0b3b',c2:'#7b2cbf',ang:160},anim:{sparkle:1},
+  texts:[T('Happy\nDiwali','शुभ\nदीपावली',50,33,58,'#ffd166','Yatra One'),T('May the festival of lights\nbrighten your life','रोशनी का यह त्योहार\nआपका जीवन रोशन करे',50,60,20,'#ffe9b8','Poppins')],
+  stickers:[E('🪔',50,80,72),E('✨',17,15,42),E('🎆',83,15,50)]})},
+ eid:{e:'🌙',f:()=>({shape:'circle',bg:{type:'grad',c1:'#07403d',c2:'#16807a',ang:150},anim:{sparkle:1},
+  texts:[T('Eid\nMubarak','ईद\nमुबारक',50,46,56,'#ffe9a8','Great Vibes'),T('Peace, joy and blessings','अमन, खुशी और बरकत',50,68,16,'#d7fff5','Poppins')],
+  stickers:[E('🌙',50,20,50),E('⭐',30,30,24),E('⭐',72,28,24)]})},
+ christmas:{e:'🎄',f:()=>({shape:'scallop',bg:{type:'pat',c1:'#14633b',c2:'#2f9e63',pat:'dots'},anim:{sparkle:1},
+  texts:[T('Merry\nChristmas','क्रिसमस\nमुबारक',50,36,54,'#ffffff','Lobster'),T('Warm wishes & cozy moments','प्यार भरी शुभकामनाएँ',50,62,18,'#ffd6d6','Poppins')],
+  stickers:[E('🎄',50,80,64),E('🎅',17,16,46),E('❄️',83,16,42)]})},
+ wedding:{e:'💍',f:()=>({shape:'rounded',border:{style:'double',w:7,color:'#c9a227',r:24},bg:{type:'solid',c1:'#fffaf0'},anim:{fade:1},
+  texts:[T('Wedding\nInvitation','शुभ\nविवाह',50,32,52,'#8a6d1d','Great Vibes'),T('Join us in celebrating\nthe big day','हमारी खुशियों में\nशामिल हों',50,57,19,'#6b5a3a','Cinzel')],
+  stickers:[E('💍',50,78,56),E('💐',16,86,44),E('💐',84,86,44)]})},
+ thanks:{e:'🙏',f:()=>({shape:'rounded',border:{style:'solid',w:0,color:'#fff',r:30},bg:{type:'grad',c1:'#a8edea',c2:'#fed6e3',ang:135},anim:{fade:1},
+  texts:[T('Thank\nYou','आपका\nधन्यवाद',50,40,70,'#2b1a3f','Caveat',{b:1}),T('Your kindness means the world','आपकी दया बहुत मायने रखती है',50,66,18,'#4a3a5f','Poppins')],
+  stickers:[E('🙏',50,82,54),E('🌸',15,15,46,-12),E('🌸',85,16,46,12)]})},
+ blank:{e:'✏️',f:()=>({texts:[T('Your text','आपका टेक्स्ट',50,45,40,'#2b1a3f','Poppins')]})}
+};
+function loadTpl(k){                              // loads a template, keeps sender name + message
+  const b=blank(),t=TPL[k].f();
+  S={...b,...t,bg:{...b.bg,...t.bg},border:{...b.border,...t.border},anim:{...b.anim,...t.anim},tpl:k,from:S?S.from:'',msg:S?S.msg:''};sel=null;
+}
+
+/* ============ D. LINK ENCODING (compress -> base64url -> URL hash) ============ */
+const b64=a=>{let s='';a.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function pipe(bytes,Stream){const t=new Stream('deflate-raw'),w=t.writable.getWriter();w.write(bytes);w.close();return new Uint8Array(await new Response(t.readable).arrayBuffer())}
+async function enc(o){                            // "z" = compressed, "r" = raw fallback
+  const bytes=new TextEncoder().encode(JSON.stringify(o));
+  return window.CompressionStream?'z'+b64(await pipe(bytes,CompressionStream)):'r'+b64(bytes);
+}
+async function dec(code){
+  let bytes=unb64(code.slice(1));
+  if(code[0]==='z')bytes=await pipe(bytes,DecompressionStream);else if(code[0]!=='r')throw 0;
+  if(bytes.length>3e5)throw 0;
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+/* Validate everything from a link: never trust it. Rebuilds a clean state with clamped values. */
+const num=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d};
+const col=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,pick=(v,l,d)=>l.includes(v)?v:d,str=(v,n)=>String(v==null?'':v).slice(0,n);
+function clean(o){
+  if(!o||typeof o!=='object'||!Array.isArray(o.texts))throw 0;
+  const b=o.bg||{},d=o.border||{},a=o.anim||{},s=Array.isArray(o.stickers)?o.stickers:[];
+  return{tpl:'blank',shape:pick(o.shape,Object.keys(SHAPES),'rect'),
+    bg:{type:pick(b.type,['solid','grad','pat'],'solid'),c1:col(b.c1,'#ffffff'),c2:col(b.c2,'#ffd1e8'),ang:num(b.ang,0,360,135),pat:pick(b.pat,['dots','stripes','confetti'],'dots')},
+    border:{style:pick(d.style,['none','solid','dashed','double'],'none'),w:num(d.w,0,20,0),color:col(d.color,'#2b1a3f'),r:num(d.r,0,80,0)},
+    shadow:num(o.shadow,0,100,40),opacity:num(o.opacity,10,100,100),
+    anim:{confetti:+!!a.confetti,hearts:+!!a.hearts,sparkle:+!!a.sparkle,fade:+!!a.fade},
+    texts:o.texts.slice(0,40).map(t=>({id:uid(),t:str(t.t,400),font:pick(t.font,FONTS,'Poppins'),size:num(t.size,8,120,28),b:+!!t.b,i:+!!t.i,u:+!!t.u,
+      color:col(t.color,'#000000'),align:pick(t.align,['left','center','right'],'center'),ls:num(t.ls,-2,20,0),x:num(t.x,0,100,50),y:num(t.y,0,100,50)})),
+    stickers:s.slice(0,60).map(t=>({id:uid(),e:str(t.e,8),size:num(t.size,10,200,48),rot:num(t.rot,-360,360,0),x:num(t.x,0,100,50),y:num(t.y,0,100,50)})),
+    from:str(o.from,60),msg:str(o.msg,500)};
+}
+
+/* ============ E. PARTICLE EFFECTS (canvas): confetti, falling hearts, sparkles ============ */
+function mkFx(cv){
+  const x=cv.getContext('2d'),R=Math.random,C=['#ff4d6d','#ffd166','#06d6a0','#4cc9f0','#b388ff','#ff9f1c'];
+  let ps=[],on={},raf=0,w=1,h=1;const dp=Math.min(devicePixelRatio||1,2),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function size(){const r=cv.getBoundingClientRect();w=r.width||1;h=r.height||1;cv.width=w*dp;cv.height=h*dp}
+  function add(k){const s=w/400;ps.push(k==='s'?{k,x:R()*w,y:R()*h,a:0,l:60+R()*60,z:(12+R()*16)*s}
+    :{k,x:R()*w,y:-20,vx:(R()-.5)*1.5*s,vy:(1+R()*2)*s,rot:R()*6,vr:(R()-.5)*.2,z:(k==='c'?6+R()*6:14+R()*14)*s,c:C[R()*6|0],e:['💖','💗','❤️','💕'][R()*4|0],t:R()*9})}
+  function loop(){
+    x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,w,h);
+    if(ps.length<110){if(on.c&&R()<.5)add('c');if(on.h&&R()<.08)add('h');if(on.s&&R()<.12)add('s')}
+    ps=ps.filter(p=>{
+      if(p.k==='s'){p.a++;const f=p.a/p.l;if(f>1)return false;x.globalAlpha=Math.sin(f*Math.PI);x.font=p.z*(.6+f*.6)+'px serif';x.textAlign='center';x.fillText('✨',p.x,p.y);x.globalAlpha=1;return true}
+      p.x+=p.vx+(p.k==='h'?Math.sin(p.t+=.05)*.6:0);p.y+=p.vy;p.rot+=p.vr;if(p.y>h+30)return false;
+      x.save();x.translate(p.x,p.y);x.rotate(p.rot);
+      if(p.k==='c'){x.fillStyle=p.c;x.fillRect(-p.z/2,-p.z/4,p.z,p.z/2)}else{x.font=p.z+'px serif';x.textAlign='center';x.fillText(p.e,0,0)}
+      x.restore();return true});
+    raf=(ps.length||on.c||on.h||on.s)?requestAnimationFrame(loop):0;
+  }
+  return{size,set(o){on=rm?{}:o;if(!raf)raf=requestAnimationFrame(loop)}};
+}
+
+/* ============ F. RENDERER (used by editor AND viewer) ============ */
+function mkShell(parent){
+  const sh=document.createElement('div');sh.className='shell';
+  sh.innerHTML='<div class="card"><div class="bgl"></div><div class="items"></div><canvas class="fx"></canvas></div>';
+  parent.append(sh);const fx=mkFx($('canvas',sh));sh._fx=fx;
+  new ResizeObserver(()=>{sh.style.setProperty('--u',sh.clientWidth/400+'px');fx.size()}).observe(sh);   // --u scaling
+  return sh;
+}
+function paint(sh,s,o={}){
+  const card=sh.firstChild,bg=$('.bgl',sh),box=$('.items',sh),B=bg.style;
+  sh.style.setProperty('--ar',AR[s.shape]);
+  sh.style.filter=s.shadow?`drop-shadow(0 ${s.shadow*.12}px ${s.shadow*.3}px rgba(43,26,63,${Math.min(.6,s.shadow/160+.1)}))`:'none';
+  card.style.clipPath=/heart|scallop/.test(s.shape)?`url(#cp-${s.shape})`:'none';
+  card.style.borderRadius=B.borderRadius=s.shape==='circle'?'50%':/heart|scallop/.test(s.shape)?'0':u(s.border.r);
+  // background: solid / gradient / pattern
+  const b=s.bg;B.backgroundColor=b.c1;B.backgroundImage='none';B.backgroundSize='auto';
+  if(b.type==='grad')B.backgroundImage=`linear-gradient(${b.ang}deg,${b.c1},${b.c2})`;
+  if(b.type==='pat'){
+    if(b.pat==='dots'){B.backgroundImage=`radial-gradient(circle,${b.c2} 22%,transparent 24%)`;B.backgroundSize=`${u(24)} ${u(24)}`}
+    if(b.pat==='stripes')B.backgroundImage=`repeating-linear-gradient(45deg,${b.c2} 0 ${u(7)},transparent 0 ${u(18)})`;
+    if(b.pat==='confetti'){
+      B.backgroundImage=`radial-gradient(circle at 20% 30%,${b.c2} ${u(4)},transparent ${u(4.5)}),radial-gradient(circle at 70% 70%,#ffb703 ${u(3)},transparent ${u(3.5)}),linear-gradient(45deg,transparent 42%,#4cc9f0 42% 58%,transparent 58%)`;
+      B.backgroundSize=`${u(53)} ${u(47)},${u(71)} ${u(61)},${u(37)} ${u(37)}`}
+  }
+  B.opacity=s.opacity/100;                                // opacity affects the card face, not the text
+  B.borderStyle=s.border.style;B.borderWidth=u(s.border.w);B.borderColor=s.border.color;
+  // items (text boxes first, stickers on top)
+  box.textContent='';const fade=o.fade||(!o.edit&&s.anim.fade);
+  [...s.texts.map(t=>['t',t]),...s.stickers.map(t=>['s',t])].forEach(([k,i],n)=>{
+    const e=document.createElement('div');e.className='item';e.dataset.id=i.id;e.dataset.it=k;
+    e.style.left=i.x+'%';e.style.top=i.y+'%';
+    if(k==='t'){e.textContent=i.t;Object.assign(e.style,{fontFamily:`'${i.font}','Baloo 2',sans-serif`,fontSize:u(i.size),fontWeight:i.b?700:400,fontStyle:i.i?'italic':'normal',
+      textDecoration:i.u?'underline':'none',color:i.color,textAlign:i.align,letterSpacing:u(i.ls)})}
+    else{e.textContent=i.e;e.style.fontSize=u(i.size);e.style.transform=`translate(-50%,-50%) rotate(${i.rot}deg)`;e.style.lineHeight=1}
+    if(o.edit){e.classList.add('ed');if(sel&&sel.id===i.id)e.classList.add('sel')}
+    if(fade){e.classList.add('fi');e.style.animationDelay=n*.15+'s'}
+    box.append(e);
+  });
+  sh._fx.set({c:s.anim.confetti,h:s.anim.hearts,s:s.anim.sparkle});
+}
+
+/* ============ G. EDITOR LOGIC ============ */
+const find=id=>S.texts.find(t=>t.id===id)||S.stickers.find(t=>t.id===id);
+const cur=()=>sel&&find(sel.id);
+const gp=p=>p[0]==='@'?(cur()||{})[p.slice(1)]:get(S,p);                          // "@x" = property of selected item
+const sp=(p,v)=>{if(p[0]==='@'){const o=cur();if(o)o[p.slice(1)]=v}else set(S,p,v)};
+let sh,hist=[],hi=-1,tm;
+
+// Undo / redo: a list of JSON snapshots
+function commit(){clearTimeout(tm);const j=JSON.stringify(S);if(j===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>80)hist.shift();hi=hist.length-1;btns()}
+const later=()=>{clearTimeout(tm);tm=setTimeout(commit,350)};
+function jump(d){commit();const n=hi+d;if(n<0||n>=hist.length)return;hi=n;S=JSON.parse(hist[hi]);if(!cur())sel=null;paintE();syncUI();btns()}
+function btns(){$('#bUndo').disabled=hi<1;$('#bRedo').disabled=hi>=hist.length-1}
+
+const paintE=(o={})=>paint(sh,S,{edit:true,...o});
+function upd(){paintE();syncUI();later()}
+function showTab(t){$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('[data-pg]').forEach(p=>p.hidden=p.dataset.pg!==t)}
+function pick_(id,k){                                                               // select an item (no repaint, so dragging keeps working)
+  sel=id?{id,k}:null;$$('.item',sh).forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+  if(id)showTab(k==='t'?'text':'st');syncUI();
+}
+function syncUI(){                                                                  // push state -> controls
+  const o=cur(),k=sel&&sel.k;
+  $$('#panel [data-k]').forEach(e=>{if(e===document.activeElement)return;const v=gp(e.dataset.k);if(v===undefined)return;e.type==='checkbox'?e.checked=!!v:e.value=v});
+  $$('[data-sh]').forEach(e=>{const[p,l]=e.dataset.sh.split(':');e.hidden=!l.split(',').includes(String(get(S,p)))});
+  $$('[data-only]').forEach(e=>{const v=e.dataset.only,n=v[0]==='!',t=v.replace('!','');e.hidden=n?k===t:k!==t});
+  $$('[data-p]').forEach(e=>{const c=gp(e.dataset.p);e.classList.toggle('on',e.dataset.act==='tg'?!!c:String(c)===e.dataset.v)});
+}
+function delSel(){if(!sel)return;S.texts=S.texts.filter(t=>t.id!==sel.id);S.stickers=S.stickers.filter(t=>t.id!==sel.id);sel=null;paintE();syncUI();commit()}
+
+// Delegated panel inputs (any element with data-k)
+$('#panel').addEventListener('input',e=>{
+  const t=e.target,p=t.dataset.k;if(!p)return;
+  sp(p,t.type==='checkbox'?+t.checked:t.type==='range'?+t.value:t.value);upd();
+});
+// Delegated clicks: tabs, languages, actions
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act],[data-lang],[data-tab]');if(!b)return;
+  const d=b.dataset;
+  if(d.lang){lang=d.lang;applyLang();return}
+  if(d.tab)return showTab(d.tab);
+  const rnd=()=>Math.round(40+Math.random()*20);
+  switch(d.act){
+    case 'tpl':loadTpl(d.v);paintE();syncUI();commit();break;
+    case 'set':sp(d.p,d.v);if(d.p==='shape'&&d.v==='rounded'&&S.border.r<12)S.border.r=28;upd();break;
+    case 'tg':sp(d.p,+!gp(d.p));upd();break;
+    case 'addText':{const t=T('Your text','आपका टेक्स्ट',rnd(),rnd(),30,'#2b1a3f','Poppins');t.t=D.newT[lang];S.texts.push(t);paintE();pick_(t.id,'t');commit();break}
+    case 'addSt':{const s=E(d.e,rnd(),rnd(),56);S.stickers.push(s);paintE();pick_(s.id,'s');commit();break}
+    case 'del':delSel();break;
+    case 'undo':jump(-1);break;case 'redo':jump(1);break;
+    case 'reset':loadTpl(S.tpl);paintE();syncUI();commit();break;
+    case 'replay':paintE({fade:true});break;
+    case 'sheet':document.body.classList.toggle('shut');break;
+    case 'gen':gen();break;
+    case 'copy':copy();break;
+    case 'close':$('#modal').hidden=true;break;
+    case 'make':location.hash='';break;
+  }
+});
+addEventListener('keydown',e=>{if(e.key==='Delete'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))delSel()});
+
+// Drag items on the card (pointer events: mouse + touch)
+let drag=null;
+function initDrag(){
+  sh.addEventListener('pointerdown',e=>{
+    const it=e.target.closest('.item');if(!it){pick_(null);return}
+    const o=find(it.dataset.id);if(!o)return;pick_(o.id,it.dataset.it);
+    const r=sh.getBoundingClientRect();drag={it,o,r,dx:e.clientX-(r.left+o.x/100*r.width),dy:e.clientY-(r.top+o.y/100*r.height)};
+    it.setPointerCapture(e.pointerId);it.classList.add('drag');
+  });
+  sh.addEventListener('pointermove',e=>{
+    if(!drag)return;const{o,r,it}=drag,c=v=>Math.round(Math.min(100,Math.max(0,v))*10)/10;
+    o.x=c((e.clientX-drag.dx-r.left)/r.width*100);o.y=c((e.clientY-drag.dy-r.top)/r.height*100);it.style.left=o.x+'%';it.style.top=o.y+'%';
+  });
+  const end=()=>{if(drag){drag.it.classList.remove('drag');drag=null;commit()}};
+  sh.addEventListener('pointerup',end);sh.addEventListener('pointercancel',end);
+}
+
+/* ============ H. SHARING ============ */
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,1800)};
+async function gen(){
+  commit();const l=location.href.split('#')[0]+'#c='+await enc(S),m=L('You got a card! ','आपके लिए एक कार्ड! ')+l;
+  $('#lnk').value=l;$('#open').href=l;
+  $('#wa').href='https://wa.me/?text='+encodeURIComponent(m);
+  $('#fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(l);
+  $('#em').href='mailto:?subject='+encodeURIComponent(D.mail[lang])+'&body='+encodeURIComponent(m);
+  $('#modal').hidden=false;
+}
+function copy(){
+  const i=$('#lnk'),ok=()=>toast(D.copied[lang]);i.select();
+  (navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(ok,()=>{document.execCommand('copy');ok()});
+}
+
+/* ============ I. VIEWER + ROUTING ============ */
+const LANGBTN='<div class="seg vl"><button data-lang="en">EN</button><button data-lang="hi">हि</button></div>';
+function showViewer(s){
+  document.body.classList.add('view');const v=$('#viewer');
+  if(!s){v.innerHTML=LANGBTN+'<div class="vwrap"><div style="font-size:64px">🧩</div><h2 data-i18n="errT"></h2><p style="max-width:380px" data-i18n="errD"></p><button class="go" data-act="make" data-i18n="make"></button></div>'}
+  else{
+    intro(s,v);
+  }
+  applyLang();scrollTo(0,0);
+}
+/* Same shape (clip-path / radius) as the card, so the inside page matches heart, circle, scallop etc. */
+function shapeOf(el,s){
+  const odd=/heart|scallop/.test(s.shape);
+  el.style.clipPath=odd?`url(#cp-${s.shape})`:'none';el.style.borderRadius=s.shape==='circle'?'50%':odd?'0':u(s.border.r);
+}
+/* Recipient experience, 3 stages:
+   0 envelope (tap to open) -> 2 card front (tap to open) -> 3 open book: inside page types out the sender's message. */
+function intro(s,v){
+  v.innerHTML=LANGBTN+`<canvas class="vfx"></canvas><div class="vwrap">
+    <div class="stg">
+      <div class="envbox"><h2><b id="vfn"></b> <span data-i18n="${s.from?'sentCard':'gotCard'}"></span></h2>
+        <div class="env" id="env" role="button" tabindex="0"><i class="eb"></i><i class="ep"></i><i class="ef"></i><div class="seal">💌</div></div>
+        <p data-i18n="tapEnv"></p></div>
+      <div class="book">
+        <div class="pw"><div class="pg2" id="pg"><div class="pm"><span id="pm"></span></div><div class="ps" id="ps"></div></div></div>
+        <div class="cover" id="cover" role="button" tabindex="0"><div class="front face" id="vcard"></div><div class="back face" id="bk">💌</div></div>
+      </div>
+    </div>
+    <div class="acts"><p class="a-front" data-i18n="tapCard"></p><button class="go a-front" id="bo" data-i18n="openCard"></button>
+      <button class="chip a-open" id="bc" data-i18n="closeCard"></button><button class="go mk" data-act="make" data-i18n="make"></button></div></div>`;
+  $('#vfn').textContent=s.from;
+  const wrap=$('.vwrap',v),book=$('.book',v),sh=mkShell($('#vcard')),vfx=mkFx($('.vfx',v)),pg=$('#pg');
+  sh.style.setProperty('--ar',AR[s.shape]);                                   // card is painted later, when it appears
+  new ResizeObserver(()=>book.style.setProperty('--u',book.clientWidth/400+'px')).observe(book);
+  shapeOf(pg,s);shapeOf($('#bk'),s);
+  const accent=s.bg.type==='solid'?s.border.color:s.bg.c2,odd=/heart|circle/.test(s.shape);
+  pg.style.boxShadow=`inset 0 0 0 ${u(7)} #fff,inset 0 0 0 ${u(9)} ${accent}`;
+  pg.style.padding=s.shape==='heart'?'28% 20% 24%':s.shape==='circle'?'17% 15%':'11% 9%';
+  if(s.from){$('#ps').innerHTML='<span data-i18n="withLove"></span> <b></b>';$('#ps b').textContent=s.from}
+  vfx.size();vfx.set({h:1,s:1});window.onresize=()=>vfx.size();                // gentle hearts + sparkles on the envelope screen
+  let st=0,ty=0,tt=0;
+  const msg=()=>s.msg||D.defMsg[lang];
+  function typeIt(){                                                           // typewriter effect for the message
+    clearInterval(ty);clearTimeout(tt);
+    const ch=Array.from(msg()),pm=$('#pm'),ps=$('#ps'),n=ch.length,fs=(n<80?32:n<180?25:n<320?20:16)*(odd?.85:1);
+    pm.textContent='';ps.style.opacity=0;pm.style.fontSize=u(fs);let i=0;const step=Math.max(1,Math.ceil(n/90));
+    tt=setTimeout(()=>{ty=setInterval(()=>{i+=step;pm.textContent=ch.slice(0,i).join('');if(i>=n){clearInterval(ty);ps.style.opacity=1}},38)},900);
+  }
+  function openEnv(){                                                          // stage 0 -> 2
+    if(st)return;st=1;wrap.classList.add('opening');vfx.set({c:1,h:1,s:1});
+    setTimeout(()=>{wrap.classList.add('front');paint(sh,s,{});st=2},750);     // card rises out, its own effects start
+    setTimeout(()=>vfx.set({}),4500);
+  }
+  function flip(){                                                             // stage 2 <-> 3
+    if(st<2)return;const o=!wrap.classList.contains('open');
+    wrap.classList.toggle('open',o);st=o?3:2;clearInterval(ty);clearTimeout(tt);
+    if(o){wrap.classList.toggle('wide',innerWidth>=book.offsetWidth*2.25);vfx.set({c:1,s:1});setTimeout(()=>vfx.set({}),2500);typeIt()}
+  }
+  $('#env').onclick=openEnv;$('#cover').onclick=flip;$('#bo').onclick=flip;$('#bc').onclick=flip;
+  [$('#env'),$('#cover')].forEach(e=>e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();e.click()}});
+}
+async function route(){
+  const h=location.hash;
+  if(h.startsWith('#c=')){try{showViewer(clean(await dec(h.slice(3))))}catch(e){showViewer(null)}}
+  else{document.body.classList.remove('view');paintE();syncUI()}
+}
+
+/* ============ J. INIT ============ */
+(function(){
+  // scalloped path (objectBoundingBox units)
+  const n=10,m=12,s=.04,dx=(1-2*s)/n,dy=(1-2*s)/m;let d=`M${s} ${s}`;
+  for(let i=1;i<=n;i++)d+=`A${dx/2} ${dx/2} 0 0 1 ${s+i*dx} ${s}`;
+  for(let i=1;i<=m;i++)d+=`A${dy/2} ${dy/2} 0 0 1 ${1-s} ${s+i*dy}`;
+  for(let i=1;i<=n;i++)d+=`A${dx/2} ${dx/2} 0 0 1 ${1-s-i*dx} ${1-s}`;
+  for(let i=1;i<=m;i++)d+=`A${dy/2} ${dy/2} 0 0 1 ${s} ${1-s-i*dy}`;
+  $('#scPath').setAttribute('d',d+'Z');
+  // generated panel content
+  $('#tplGrid').innerHTML=Object.keys(TPL).map(k=>`<button class="tile" data-act="tpl" data-v="${k}"><b>${TPL[k].e}</b><span data-i18n="o_${k}"></span></button>`).join('');
+  $('#shapeGrid').innerHTML=Object.keys(SHAPES).map(k=>`<button class="tile" data-act="set" data-p="shape" data-v="${k}"><b>${SHAPES[k]}</b><span data-i18n="s_${k}"></span></button>`).join('');
+  $('#fontSel').innerHTML=FONTS.map(f=>`<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('');
+  $('#emoGrid').innerHTML=EMOJIS.map(e=>`<button data-act="addSt" data-e="${e}" aria-label="${e}">${e}</button>`).join('');
+  loadTpl('birthday');sh=mkShell($('#stage'));initDrag();
+  hist=[JSON.stringify(S)];hi=0;btns();showTab('tpl');applyLang();
+  addEventListener('hashchange',route);route();
+})();
+})();
+</script>
+</body>
+</html>
